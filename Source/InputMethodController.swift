@@ -1034,15 +1034,12 @@ extension McBopomofoInputMethodController {
         default:
             if isCommandOrControl {
                 key = nil
-            } else if var characters = event.characters, characters.count == 1,
+            } else if let characters = event.characters, characters.count == 1,
                 characters.unicodeScalars.allSatisfy({
                     !CharacterSet.controlCharacters.contains($0)
                 })
             {
-                // Caps Lock does not make commands capital.
-                if flags.contains(.capsLock) && !flags.contains(.shift) {
-                    characters = characters.lowercased()
-                }
+                // Caps Lock makes commands capital, as Shift does.
                 key = characters
             } else {
                 key = nil
