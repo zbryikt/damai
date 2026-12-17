@@ -213,6 +213,24 @@ class VoiceInputController: NSObject {
                 }
                 self.transcriber = transcriber
             }
+            // Opens the microphone before connecting, so that nothing is left
+            // connected if there is no microphone.
+            recordedAudio = Data()
+            let capture = AudioCapture()
+            capture.onAudio = { [weak self] data, voiced in
+                guard let self = self, self.phase == .recording else {
+                    return
+                }
+                self.voicedSinceSplit += voiced
+                if let transcriber = self.transcriber {
+                    transcriber.append(audio: data)
+                    self.previewTranscriber?.append(audio: data)
+                } else {
+                    self.recordedAudio.append(data)
+                }
+            }
+            try capture.start()
+            self.capture = capture
             if let transcriber = transcriber {
                 if Preferences.voiceInputDebug {
                     let formatter = DateFormatter()
@@ -230,22 +248,6 @@ class VoiceInputController: NSObject {
                 previewTranscriber?.start()
                 self.transcriber = transcriber
             }
-            recordedAudio = Data()
-            let capture = AudioCapture()
-            capture.onAudio = { [weak self] data, voiced in
-                guard let self = self, self.phase == .recording else {
-                    return
-                }
-                self.voicedSinceSplit += voiced
-                if let transcriber = self.transcriber {
-                    transcriber.append(audio: data)
-                    self.previewTranscriber?.append(audio: data)
-                } else {
-                    self.recordedAudio.append(data)
-                }
-            }
-            try capture.start()
-            self.capture = capture
         } catch {
             NSLog("McBopomofo voice input: failed to start: \(error)")
             reset()
@@ -1603,11 +1605,20 @@ private class AudioCapture {
 
     private let engine = AVAudioEngine()
 
+    private static let noInputDeviceMessage = NSLocalizedString(
+        "No microphone was found. Connect one, or choose one in System Settings > Sound > Input.",
+        comment: "")
+
     func start() throws {
+        // Without an input device, the input node may still report a format,
+        // and installing the tap raises an exception that cannot be caught.
+        guard AVCaptureDevice.default(for: .audio) != nil else {
+            throw VoiceInputError.message(Self.noInputDeviceMessage)
+        }
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
-            throw VoiceInputError.message("No audio input device")
+            throw VoiceInputError.message(Self.noInputDeviceMessage)
         }
         guard
             let outputFormat = AVAudioFormat(

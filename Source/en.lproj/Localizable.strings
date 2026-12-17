@@ -264,6 +264,7 @@
 "Microphone access granted. Hold the key again to talk." = "Microphone access granted. Hold the key again to talk.";
 "Microphone access denied." = "Microphone access denied.";
 "Please allow DaMai Voice to use the microphone in System Settings." = "Please allow DaMai Voice to use the microphone in System Settings.";
+"No microphone was found. Connect one, or choose one in System Settings > Sound > Input." = "No microphone was found. Connect one, or choose one in System Settings > Sound > Input.";
 "Listening... (release to finish, Esc to cancel)" = "Listening... (release to finish, Esc to cancel)";
 "Recognizing..." = "Recognizing...";
 "Polishing... (Enter to skip)" = "Polishing... (Enter to skip)";

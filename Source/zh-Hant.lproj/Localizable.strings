@@ -262,6 +262,7 @@
 "Microphone access granted. Hold the key again to talk." = "已取得麥克風權限，請再按住按鍵說話。";
 "Microphone access denied." = "無法使用麥克風。";
 "Please allow DaMai Voice to use the microphone in System Settings." = "請到「系統設定」>「隱私權與安全性」>「麥克風」允許大麥語音使用麥克風。";
+"No microphone was found. Connect one, or choose one in System Settings > Sound > Input." = "找不到麥克風。請接上麥克風，或到「系統設定」>「聲音」>「輸入」選擇一個。";
 "Listening... (release to finish, Esc to cancel)" = "聆聽中…（放開結束，Esc 取消）";
 "Recognizing..." = "辨識中…";
 "Polishing... (Enter to skip)" = "整理中…（Enter 略過）";
