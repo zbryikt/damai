@@ -22,6 +22,7 @@
 // OTHER DEALINGS IN THE SOFTWARE.
 
 import AVFoundation
+import Carbon
 import Cocoa
 import InputMethodKit
 import NotifierUI
@@ -58,10 +59,19 @@ class VoiceInputController: NSObject {
 
     static let shared = VoiceInputController()
 
-    private(set) var phase: Phase = .idle
+    private(set) var phase: Phase = .idle {
+        didSet { updatePasteHotKey() }
+    }
     /// Whether recording was started in toggle mode, where it continues after
     /// the key is released and stops on the next press.
-    private(set) var isToggleMode = false
+    private(set) var isToggleMode = false {
+        didSet { updatePasteHotKey() }
+    }
+    /// Command-V as a global hot key while recording in toggle mode. Apps
+    /// take Command-V as a menu shortcut before the input method sees it, but
+    /// hot keys come before menu shortcuts and need no permissions.
+    private var pasteHotKey: EventHotKeyRef?
+    private var hotKeyHandler: EventHandlerRef?
 
     private let tooltip = TooltipController()
     private let panel = VoicePanel()
@@ -405,6 +415,39 @@ class VoiceInputController: NSObject {
             segments.append(.typed(text))
         }
         showComposedPreview()
+    }
+
+    /// Adds the text on the clipboard to the end of the recording in toggle
+    /// mode, instead of pasting it into the app.
+    func pasteIntoRecording() {
+        guard let text = NSPasteboard.general.string(forType: .string) else {
+            return
+        }
+        append(typedText: text)
+    }
+
+    private func updatePasteHotKey() {
+        let wanted = phase == .recording && isToggleMode
+        if wanted && pasteHotKey == nil {
+            if hotKeyHandler == nil {
+                var eventType = EventTypeSpec(
+                    eventClass: OSType(kEventClassKeyboard),
+                    eventKind: UInt32(kEventHotKeyPressed))
+                InstallEventHandler(
+                    GetApplicationEventTarget(),
+                    { _, _, _ in
+                        VoiceInputController.shared.pasteIntoRecording()
+                        return noErr
+                    }, 1, &eventType, nil, &hotKeyHandler)
+            }
+            let hotKeyID = EventHotKeyID(signature: OSType(0x444D_5056), id: 1)  // "DMPV"
+            RegisterEventHotKey(
+                UInt32(kVK_ANSI_V), UInt32(cmdKey), hotKeyID,
+                GetApplicationEventTarget(), 0, &pasteHotKey)
+        } else if !wanted, let hotKey = pasteHotKey {
+            UnregisterEventHotKey(hotKey)
+            pasteHotKey = nil
+        }
     }
 
     /// Deletes the last character of the voice input so far, whether typed

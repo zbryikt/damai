@@ -868,6 +868,11 @@ extension McBopomofoInputMethodController {
             return true
         }
         if !event.modifierFlags.intersection([.command, .control]).isEmpty {
+            // Command-V is caught by a hot key in VoiceInputController;
+            // Control-V also pastes at the end of the voice input.
+            if keyCode == kVK_ANSI_V {
+                voiceInput.pasteIntoRecording()
+            }
             return true
         }
         if voiceInput.isTypingEnglish {
