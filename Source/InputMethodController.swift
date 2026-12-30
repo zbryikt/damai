@@ -1124,7 +1124,7 @@ extension McBopomofoInputMethodController {
     /// Some apps (e.g. iTerm2) handle a key themselves when the input method
     /// neither inserts nor marks text for it, so keys taken by voice input
     /// must leave marked text behind.
-    private static let voiceInputPlaceholder = "🎙"
+    private static let voiceInputPlaceholder = "\u{2026}"
 
     /// Puts the placeholder in place of empty marked text while voice input
     /// is shown in the panel.
@@ -1137,8 +1137,16 @@ extension McBopomofoInputMethodController {
         else {
             return
         }
+        // Attributed like ordinary composing text: given a plain string,
+        // Chrome selects the whole placeholder instead of putting the caret
+        // after it, and ChatGPT's editor then hangs when it follows text.
+        let placeholder = NSAttributedString(
+            string: Self.voiceInputPlaceholder,
+            attributes: [
+                .underlineStyle: NSUnderlineStyle.single.rawValue, .markedClauseSegment: 0,
+            ])
         client.setMarkedText(
-            Self.voiceInputPlaceholder, selectionRange: NSMakeRange(2, 0),
+            placeholder, selectionRange: NSMakeRange(placeholder.length, 0),
             replacementRange: NSMakeRange(NSNotFound, NSNotFound))
     }
 
